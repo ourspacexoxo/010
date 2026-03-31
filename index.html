@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Our Space 🤍</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAFAF8;
+    --surface: #FFFFFF;
+    --border: #E8E4DF;
+    --accent: #B0927A;
+    --accent-light: #EDE0D4;
+    --lilac: #C4B0CC;
+    --lilac-light: #F0EAF5;
+    --text: #2C2825;
+    --text-muted: #9A8F87;
+    --shadow: rgba(44, 40, 37, 0.07);
+    --danger: #E08080;
+    --danger-light: #FDEAEA;
+    --success: #85B09A;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 15% 15%, rgba(196,176,204,0.18) 0%, transparent 55%),
+      radial-gradient(ellipse at 85% 85%, rgba(176,146,122,0.12) 0%, transparent 55%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page-wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 0 20px 100px;
+  }
+
+  /* ─── LOADING SCREEN ──────────────────────── */
+  #loadingScreen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    transition: opacity 0.5s ease;
+  }
+
+  #loadingScreen.hidden { opacity: 0; pointer-events: none; }
+
+  .loading-heart { font-size: 2.5rem; animation: heartbeat 1.2s ease infinite; }
+
+  .loading-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--text-muted);
+    font-style: italic;
+  }
+
+  .loading-dots span { animation: blink 1.4s infinite; opacity: 0; }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes heartbeat {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+  }
+  @keyframes blink {
+    0%,80%,100% { opacity: 0; }
+    40% { opacity: 1; }
+  }
+
+  /* ─── SYNC BAR ────────────────────────────── */
+  #syncBar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 16px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    transform: translateY(-100%);
+  }
+
+  #syncBar.visible { transform: translateY(0); }
+  #syncBar.syncing { background: var(--lilac-light); color: var(--lilac); border-bottom: 1px solid var(--lilac); }
+  #syncBar.synced  { background: #eaf5ee; color: var(--success); border-bottom: 1px solid var(--success); }
+  #syncBar.error   { background: var(--danger-light); color: var(--danger); border-bottom: 1px solid var(--danger); }
+
+  .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  #syncBar.syncing .sync-dot { animation: pulse 1s infinite; }
+
+  /* ─── HERO ─────────────────────────────────── */
+  .hero { text-align: center; padding: 70px 0 50px; }
+
+  .hero-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--lilac);
+    background: var(--lilac-light);
+    border: 1px solid var(--lilac);
+    padding: 6px 16px;
+    border-radius: 100px;
+    margin-bottom: 24px;
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 10vw, 4.5rem);
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 16px;
+    animation: fadeUp 0.8s ease both;
+  }
+
+  .distance-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 100px;
+    padding: 12px 24px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    box-shadow: 0 4px 20px var(--shadow);
+    animation: fadeUp 0.8s 0.3s ease both;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .distance-pill:hover { border-color: var(--lilac); }
+
+  .distance-dot {
+    width: 8px; height: 8px;
+    background: var(--lilac);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  /* ─── SECTION CARDS ───────────────────────── */
+  .section-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 24px;
+    padding: 32px 28px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .section-card:hover { transform: translateY(-2px); box-shadow: 0 10px 36px var(--shadow); }
+
+  .section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+  .section-icon { font-size: 1.4rem; }
+  .section-title { font-family: 'Playfair Display', serif; font-size: 1.35rem; font-weight: 700; color: var(--text); flex: 1; }
+
+  /* ─── INPUTS ─────────────────────────────── */
+  .input-row { display: flex; gap: 10px; margin-bottom: 20px; }
+
+  input[type="text"], input[type="number"] {
+    flex: 1;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(176,146,122,0.12); }
+  input::placeholder { color: var(--text-muted); }
+
+  /* ─── BUTTONS ────────────────────────────── */
+  .btn { padding: 12px 20px; border: none; border-radius: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 0.9rem; transition: all 0.2s ease; }
+
+  .btn-add { background: var(--accent-light); color: var(--accent); border: 1.5px solid var(--border); white-space: nowrap; }
+  .btn-add:hover { background: var(--accent); color: white; transform: scale(1.04); }
+  .btn-add:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .btn-spin { width: 100%; background: var(--text); color: white; border-radius: 14px; padding: 14px; font-size: 1rem; letter-spacing: 0.03em; margin-top: 12px; }
+  .btn-spin:hover { background: var(--accent); transform: scale(1.02); }
+  .btn-spin:disabled { background: var(--border); color: var(--text-muted); cursor: not-allowed; transform: none; }
+
+  /* ─── RESULT BOX ─────────────────────────── */
+  .result-box {
+    background: var(--lilac-light);
+    border: 1.5px dashed var(--lilac);
+    border-radius: 16px;
+    padding: 20px;
+    text-align: center;
+    min-height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.3s ease;
+  }
+
+  .result-box.spinning { background: #ede8f5; }
+
+  .result-box p { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-style: italic; color: var(--text); transition: opacity 0.15s ease; }
+  .result-box p.flash { opacity: 0.3; }
+
+  /* ─── SAVINGS ────────────────────────────── */
+  .savings-display { text-align: center; padding: 20px 0 8px; }
+  .savings-label { font-size: 0.78rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+  .savings-amount { font-family: 'Playfair Display', serif; font-size: 3rem; font-weight: 700; color: var(--text); transition: all 0.4s ease; }
+  .savings-amount span { font-size: 1.5rem; vertical-align: top; margin-top: 10px; display: inline-block; color: var(--accent); }
+
+  /* ─── LIST TAGS ──────────────────────────── */
+  .item-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .item-list:empty { margin-bottom: 0; }
+
+  .list-tag {
+    background: var(--accent-light);
+    color: var(--accent);
+    border-radius: 100px;
+    padding: 5px 14px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    animation: tagIn 0.25s ease both;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .list-tag.highlighted { background: var(--accent); color: white; }
+  .list-tag button { background: none; border: none; cursor: pointer; padding: 0; color: inherit; font-size: 1rem; line-height: 1; opacity: 0.6; transition: opacity 0.15s; }
+  .list-tag button:hover { opacity: 1; }
+
+  /* ─── RESET CARD ─────────────────────────── */
+  .reset-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 24px;
+    padding: 24px 28px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 24px var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    animation: fadeUp 0.6s 0.5s ease both;
+  }
+
+  .reset-info { flex: 1; }
+  .reset-title { font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .reset-sub { font-size: 0.78rem; color: var(--text-muted); }
+
+  .btn-reset { background: var(--danger-light); color: var(--danger); border: 1.5px solid rgba(224,128,128,0.3); border-radius: 12px; padding: 10px 18px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 500; white-space: nowrap; transition: all 0.2s ease; }
+  .btn-reset:hover { background: var(--danger); color: white; transform: scale(1.04); }
+
+  /* ─── TOAST ──────────────────────────────── */
+  #toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--text);
+    color: white;
+    padding: 12px 24px;
+    border-radius: 100px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s ease;
+    z-index: 999;
+    white-space: nowrap;
+    max-width: calc(100vw - 40px);
+    text-align: center;
+  }
+
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ─── MODAL ──────────────────────────────── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(44,40,37,0.35);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    padding: 20px;
+  }
+
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 24px;
+    padding: 32px 28px;
+    max-width: 360px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(44,40,37,0.2);
+    transform: scale(0.95);
+    transition: transform 0.25s ease;
+    text-align: center;
+  }
+
+  .modal-overlay.open .modal { transform: scale(1); }
+  .modal-icon { font-size: 2.5rem; margin-bottom: 16px; }
+  .modal h3 { font-family: 'Playfair Display', serif; font-size: 1.4rem; font-weight: 700; margin-bottom: 10px; }
+  .modal p { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 28px; line-height: 1.5; }
+  .modal-actions { display: flex; gap: 10px; justify-content: center; }
+
+  .btn-cancel { flex: 1; padding: 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--bg); font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 500; cursor: pointer; color: var(--text-muted); transition: all 0.2s; }
+  .btn-cancel:hover { background: var(--border); color: var(--text); }
+  .btn-confirm-reset { flex: 1; padding: 12px; border-radius: 12px; border: none; background: var(--danger); color: white; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+  .btn-confirm-reset:hover { background: #c86060; transform: scale(1.03); }
+
+  /* ─── DECO ───────────────────────────────── */
+  .deco { position: fixed; pointer-events: none; opacity: 0.08; z-index: 0; }
+  .deco-1 { top: 10%; left: 5%; font-size: 2rem; }
+  .deco-2 { top: 30%; right: 4%; font-size: 1rem; }
+  .deco-3 { bottom: 20%; left: 8%; font-size: 1.5rem; }
+  .deco-4 { bottom: 40%; right: 6%; font-size: 2.5rem; }
+
+  /* ─── ANIMATIONS ─────────────────────────── */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes pulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:0.4; transform:scale(0.8); } }
+  @keyframes pop { 0% { transform:scale(1); } 50% { transform:scale(1.08); } 100% { transform:scale(1); } }
+  @keyframes tagIn { from { opacity:0; transform:scale(0.85); } to { opacity:1; transform:scale(1); } }
+
+  .pop { animation: pop 0.35s ease; }
+</style>
+</head>
+<body>
+
+<div id="loadingScreen">
+  <div class="loading-heart">🤍</div>
+  <div class="loading-text">Loading your space<span class="loading-dots"><span>.</span><span>.</span><span>.</span></span></div>
+</div>
+
+<div id="syncBar">
+  <div class="sync-dot"></div>
+  <span id="syncMsg">Syncing…</span>
+</div>
+
+<div class="deco deco-1">𖹭</div>
+<div class="deco deco-2">⏾</div>
+<div class="deco deco-3">𖹭</div>
+<div class="deco deco-4">⏾</div>
+
+<div id="toast"></div>
+
+<div class="modal-overlay" id="resetModal">
+  <div class="modal">
+    <div class="modal-icon">🗑️</div>
+    <h3>Clear Everything?</h3>
+    <p>This will delete all movies, questions, and savings for both of you. This cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-confirm-reset" onclick="confirmReset()">Yes, reset</button>
+    </div>
+  </div>
+</div>
+
+<div class="page-wrapper">
+
+  <div class="hero">
+    <div class="hero-tag">✦ a little corner for us ✦</div>
+    <h1>Our Space &lt;3</h1>
+    <div class="distance-pill" onclick="editDistance()" title="Click to edit distance">
+      <div class="distance-dot"></div>
+      <span id="distanceText">7,600 miles apart ᯓ ✈︎</span>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon">⏯</span>
+      <h2 class="section-title">Movie Night</h2>
+      <span id="movieCount" style="font-size:0.78rem;color:var(--text-muted);"></span>
+    </div>
+    <div class="input-row">
+      <input type="text" id="movieInput" placeholder="Add a movie…" maxlength="80">
+      <button class="btn btn-add" id="movieAddBtn" onclick="addMovie()">Add</button>
+    </div>
+    <div class="item-list" id="movieList"></div>
+    <div class="result-box" id="movieResultBox">
+      <p id="movieResult"></p>
+    </div>
+    <button class="btn btn-spin" id="movieSpinBtn" onclick="spinMovie()">✦ Shuffle</button>
+  </div>
+
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon">☺</span>
+      <h2 class="section-title">Ask Me</h2>
+      <span id="questionCount" style="font-size:0.78rem;color:var(--text-muted);"></span>
+    </div>
+    <div class="input-row">
+      <input type="text" id="questionInput" placeholder="Add a question…" maxlength="120">
+      <button class="btn btn-add" id="questionAddBtn" onclick="addQuestion()">Add</button>
+    </div>
+    <div class="item-list" id="questionList"></div>
+    <div class="result-box" id="questionResultBox">
+      <p id="questionResult"></p>
+    </div>
+    <button class="btn btn-spin" id="questionSpinBtn" onclick="spinQuestion()">✦ Shuffle</button>
+  </div>
+
+  <div class="section-card">
+    <div class="section-header">
+      <span class="section-icon">⛀⛁</span>
+      <h2 class="section-title">Cha-Ching!</h2>
+    </div>
+    <div class="input-row">
+      <input type="number" id="moneyInput" placeholder="Add amount (₹)…" min="1" step="any">
+      <button class="btn btn-add" id="moneyAddBtn" onclick="addMoney()">Add</button>
+    </div>
+    <div class="savings-display">
+      <div class="savings-label">Together we've saved</div>
+      <div class="savings-amount" id="totalDisplay"><span>₹</span>0</div>
+    </div>
+  </div>
+
+  <div class="reset-card">
+    <div class="reset-info">
+      <div class="reset-title">Reset Everything</div>
+      <div class="reset-sub">Clears all data for both of you</div>
+    </div>
+    <button class="btn-reset" onclick="openModal()">🗑 Reset</button>
+  </div>
+
+</div>
+
+<script>
+  /* ═══════════════════════════════════════════════════════
+     SHARED CLOUD STORAGE
+     window.storage with shared=true means both partners
+     read and write the same data from any device.
+     Data auto-polls every 8s to catch partner's updates.
+  ═══════════════════════════════════════════════════════ */
+
+  const STORAGE_KEY = 'ourspace_shared_v1';
+
+  // All app state lives here
+  let state = {
+    movies:    [],
+    questions: [],
+    savings:   0,
+    distance:  '7,600 miles apart ᯓ ✈︎'
+  };
+
+  let isSaving      = false;
+  let lastSeenJSON  = '';
+
+  /* ── Load shared data from cloud ── */
+  async function loadFromCloud() {
+    try {
+      const result = await window.storage.get(STORAGE_KEY, true);
+      if (result && result.value) {
+        applyParsed(JSON.parse(result.value));
+        lastSeenJSON = result.value;
+      }
+    } catch (e) {
+      // Nothing stored yet — fresh start
+    }
+  }
+
+  /* ── Write state to cloud ── */
+  async function saveToCloud() {
+    if (isSaving) return;
+    isSaving = true;
+    showSyncBar('syncing', 'Syncing…');
+    try {
+      const json = JSON.stringify(state);
+      await window.storage.set(STORAGE_KEY, json, true);
+      lastSeenJSON = json;
+      showSyncBar('synced', 'Saved ✓');
+      setTimeout(hideSyncBar, 2000);
+    } catch (e) {
+      showSyncBar('error', 'Sync failed — check connection');
+      setTimeout(hideSyncBar, 3500);
+    }
+    isSaving = false;
+  }
+
+  /* ── Poll every 8s for partner's changes ── */
+  async function pollForUpdates() {
+    try {
+      const result = await window.storage.get(STORAGE_KEY, true);
+      if (!result || !result.value || result.value === lastSeenJSON) return;
+
+      const parsed        = JSON.parse(result.value);
+      const prevMovies    = state.movies.length;
+      const prevQuestions = state.questions.length;
+      const prevSavings   = state.savings;
+
+      applyParsed(parsed);
+      lastSeenJSON = result.value;
+      renderAll(false);
+
+      // Friendly notification for what changed
+      if (state.movies.length > prevMovies)
+        showToast('🎬 Your partner added a movie!');
+      else if (state.questions.length > prevQuestions)
+        showToast('💬 Your partner added a question!');
+      else if (state.savings > prevSavings)
+        showToast('💰 Your partner added to savings!');
+      else if (state.movies.length < prevMovies || state.questions.length < prevQuestions)
+        showToast('🔄 Partner updated the list');
+    } catch (e) { /* silent */ }
+  }
+
+  /* ── Safely apply parsed cloud data to state ── */
+  function applyParsed(parsed) {
+    if (!parsed || typeof parsed !== 'object') return;
+    state.movies    = Array.isArray(parsed.movies)          ? parsed.movies    : state.movies;
+    state.questions = Array.isArray(parsed.questions)       ? parsed.questions : state.questions;
+    state.savings   = typeof parsed.savings   === 'number'  ? parsed.savings   : state.savings;
+    state.distance  = typeof parsed.distance  === 'string'  ? parsed.distance  : state.distance;
+  }
+
+  /* ═══════════════════════════════════════════
+     MOVIES
+  ═══════════════════════════════════════════ */
+  async function addMovie() {
+    const input = document.getElementById('movieInput');
+    const val   = input.value.trim();
+    if (!val) { shakeInput(input); return; }
+    setBusy('movie', true);
+    state.movies.push(val);
+    input.value = '';
+    renderMovies(-1);
+    await saveToCloud();
+    setBusy('movie', false);
+    showToast('🎬 "' + val + '" added!');
+  }
+
+  function spinMovie() {
+    if (!state.movies.length) return;
+    const result = document.getElementById('movieResult');
+    const box    = document.getElementById('movieResultBox');
+    let count = 0; const total = 14;
+    box.classList.add('spinning');
+    document.getElementById('movieSpinBtn').disabled = true;
+    const iv = setInterval(() => {
+      result.classList.add('flash');
+      setTimeout(() => { result.textContent = state.movies[rand(state.movies.length)]; result.classList.remove('flash'); }, 60);
+      if (++count >= total) {
+        clearInterval(iv);
+        box.classList.remove('spinning');
+        document.getElementById('movieSpinBtn').disabled = false;
+        const chosen = state.movies[rand(state.movies.length)];
+        result.textContent = '🍿 ' + chosen;
+        result.classList.remove('pop'); void result.offsetWidth; result.classList.add('pop');
+        highlightTag('movieList', chosen);
+      }
+    }, 90);
+  }
+
+  /* ═══════════════════════════════════════════
+     QUESTIONS
+  ═══════════════════════════════════════════ */
+  async function addQuestion() {
+    const input = document.getElementById('questionInput');
+    const val   = input.value.trim();
+    if (!val) { shakeInput(input); return; }
+    setBusy('question', true);
+    state.questions.push(val);
+    input.value = '';
+    renderQuestions(-1);
+    await saveToCloud();
+    setBusy('question', false);
+    showToast('💬 Question added!');
+  }
+
+  function spinQuestion() {
+    if (!state.questions.length) return;
+    const result = document.getElementById('questionResult');
+    const box    = document.getElementById('questionResultBox');
+    let count = 0; const total = 12;
+    box.classList.add('spinning');
+    document.getElementById('questionSpinBtn').disabled = true;
+    const iv = setInterval(() => {
+      result.classList.add('flash');
+      setTimeout(() => { result.textContent = state.questions[rand(state.questions.length)]; result.classList.remove('flash'); }, 60);
+      if (++count >= total) {
+        clearInterval(iv);
+        box.classList.remove('spinning');
+        document.getElementById('questionSpinBtn').disabled = false;
+        const chosen = state.questions[rand(state.questions.length)];
+        result.textContent = '💬 ' + chosen;
+        result.classList.remove('pop'); void result.offsetWidth; result.classList.add('pop');
+        highlightTag('questionList', chosen);
+      }
+    }, 90);
+  }
+
+  /* ═══════════════════════════════════════════
+     SAVINGS
+  ═══════════════════════════════════════════ */
+  async function addMoney() {
+    const input = document.getElementById('moneyInput');
+    const val   = parseFloat(input.value);
+    if (isNaN(val) || val <= 0) { shakeInput(input); return; }
+    setBusy('money', true);
+    state.savings += val;
+    input.value = '';
+    updateSavingsDisplay(true);
+    await saveToCloud();
+    setBusy('money', false);
+    showToast('💰 ₹' + val.toLocaleString('en-IN') + ' added!');
+  }
+
+  function updateSavingsDisplay(animate) {
+    const el = document.getElementById('totalDisplay');
+    el.innerHTML = '<span>₹</span>' + state.savings.toLocaleString('en-IN');
+    if (animate) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  }
+
+  /* ═══════════════════════════════════════════
+     DISTANCE
+  ═══════════════════════════════════════════ */
+  async function editDistance() {
+    const newVal = prompt('Update your distance:', state.distance);
+    if (newVal !== null && newVal.trim()) {
+      state.distance = newVal.trim();
+      document.getElementById('distanceText').textContent = state.distance;
+      await saveToCloud();
+    }
+  }
+
+  /* ═══════════════════════════════════════════
+     RENDER
+  ═══════════════════════════════════════════ */
+  function renderAll(animate) {
+    renderMovies(-1);
+    renderQuestions(-1);
+    updateSavingsDisplay(animate);
+    document.getElementById('distanceText').textContent = state.distance;
+  }
+
+  function renderMovies(hi) {
+    renderList('movieList', state.movies, hi, 'movie');
+    badge('movieCount', state.movies.length, 'movie');
+  }
+
+  function renderQuestions(hi) {
+    renderList('questionList', state.questions, hi, 'question');
+    badge('questionCount', state.questions.length, 'question');
+  }
+
+  function renderList(id, arr, hi, type) {
+    const c = document.getElementById(id);
+    c.innerHTML = '';
+    arr.forEach((item, i) => {
+      const tag = document.createElement('div');
+      tag.className = 'list-tag' + (i === hi ? ' highlighted' : '');
+      tag.dataset.value = item;
+      tag.appendChild(document.createTextNode(item + ' '));
+      const btn = document.createElement('button');
+      btn.textContent = '×';
+      btn.onclick = () => removeItem(type, i);
+      tag.appendChild(btn);
+      c.appendChild(tag);
+    });
+  }
+
+  async function removeItem(type, i) {
+    if (type === 'movie') { state.movies.splice(i, 1); renderMovies(-1); }
+    else                  { state.questions.splice(i, 1); renderQuestions(-1); }
+    await saveToCloud();
+  }
+
+  function highlightTag(listId, chosen) {
+    document.querySelectorAll('#' + listId + ' .list-tag').forEach(t => {
+      t.classList.toggle('highlighted', t.dataset.value === chosen);
+    });
+  }
+
+  function badge(id, count, type) {
+    const label = type === 'movie' ? 'movie' : 'question';
+    document.getElementById(id).textContent = count > 0 ? count + ' ' + label + (count !== 1 ? 's' : '') : '';
+  }
+
+  /* ═══════════════════════════════════════════
+     RESET
+  ═══════════════════════════════════════════ */
+  function openModal()  { document.getElementById('resetModal').classList.add('open'); }
+  function closeModal() { document.getElementById('resetModal').classList.remove('open'); }
+
+  async function confirmReset() {
+    state = { movies: [], questions: [], savings: 0, distance: state.distance };
+    closeModal();
+    renderAll(false);
+    document.getElementById('movieResult').textContent    = '';
+    document.getElementById('questionResult').textContent = '';
+    await saveToCloud();
+    showToast('✓ Everything cleared for both of you');
+  }
+
+  /* ═══════════════════════════════════════════
+     SYNC BAR
+  ═══════════════════════════════════════════ */
+  function showSyncBar(type, msg) {
+    const bar = document.getElementById('syncBar');
+    bar.className = 'visible ' + type;
+    document.getElementById('syncMsg').textContent = msg;
+  }
+  function hideSyncBar() { document.getElementById('syncBar').classList.remove('visible'); }
+
+  /* ── Disable buttons while saving ── */
+  function setBusy(section, busy) {
+    ({ movie: ['movieAddBtn','movieSpinBtn'], question: ['questionAddBtn','questionSpinBtn'], money: ['moneyAddBtn'] }[section] || [])
+      .forEach(id => { const el = document.getElementById(id); if (el) el.disabled = busy; });
+  }
+
+  /* ── Toast ── */
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  /* ── Shake bad input ── */
+  function shakeInput(el) {
+    el.style.borderColor = 'var(--danger)'; el.focus();
+    setTimeout(() => { el.style.borderColor = ''; }, 800);
+  }
+
+  /* ── Shorthand ── */
+  function rand(n) { return Math.floor(Math.random() * n); }
+
+  /* ═══════════════════════════════════════════
+     BOOT
+  ═══════════════════════════════════════════ */
+  (async function boot() {
+    await loadFromCloud();
+    renderAll(false);
+
+    // Reveal page
+    const loader = document.getElementById('loadingScreen');
+    loader.classList.add('hidden');
+    setTimeout(() => loader.remove(), 600);
+
+    // Poll for partner's changes every 8 seconds
+    setInterval(pollForUpdates, 8000);
+  })();
+
+  /* ── Enter key support ── */
+  document.getElementById('movieInput').addEventListener('keydown',    e => e.key === 'Enter' && addMovie());
+  document.getElementById('questionInput').addEventListener('keydown', e => e.key === 'Enter' && addQuestion());
+  document.getElementById('moneyInput').addEventListener('keydown',    e => e.key === 'Enter' && addMoney());
+
+  /* ── Close modal on backdrop click ── */
+  document.getElementById('resetModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+</script>
+</body>
+</html>
